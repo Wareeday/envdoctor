@@ -89,3 +89,23 @@ class CheckTests(unittest.TestCase):
 
     def test_wrong_config_table(self):
         self.check("PORT=80\nTOKEN=private123", 2, "Expected a [types] table", "[typos]")
+
+    def test_read_types_error_cases_and_valid_table(self):
+        cases = [
+            ("wrong_table", "[rules]\nPORT=\"integer\"\n", "[types]"),
+            ("absent_key", "[types]\nEXTRA=\"string\"\n", "EXTRA"),
+            ("unknown_type", "[types]\nPORT=\"float\"\n", "PORT"),
+            ("non_string_rule", "[types]\nPORT=8080\n", "PORT"),
+        ]
+        for label, config, expected in cases:
+            with self.subTest(case=label):
+                self.check("PORT=80\nTOKEN=private123\n", 2, expected, config=config)
+
+        # Valid [types] table still loads cleanly.
+        self.check(
+            "PORT=80\nENABLED=true\nTOKEN=private123\n",
+            0,
+            "OK",
+            config='[types]\nPORT="integer"\nENABLED="boolean"\nTOKEN="string"\n',
+            template="PORT=\nENABLED=\nTOKEN=\n",
+        )

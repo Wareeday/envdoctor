@@ -89,3 +89,17 @@ class CheckTests(unittest.TestCase):
 
     def test_wrong_config_table(self):
         self.check("PORT=80\nTOKEN=private123", 2, "Expected a [types] table", "[typos]")
+
+    def test_unresolved_interpolation_is_flagged_without_printing_values(self):
+        self.check(
+            "PORT=${MISSING_PORT}\nTOKEN=${MISSING_TOKEN}\n",
+            1,
+            "empty",
+        )
+        output = self.check(
+            "SECRET_REF=private123\nPORT=8080\nTOKEN=${SECRET_REF}\n",
+            0,
+            "OK",
+        )
+        self.assertNotIn("SECRET_REF", output)
+        self.assertNotIn("${", output)

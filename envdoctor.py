@@ -24,7 +24,26 @@ def read_env(path):
                     f"Duplicate key {key} in {path} on line {item.original.line}"
                 )
             values[key] = (item.value or "").strip()
-    return values
+    return _resolve_values(values)
+
+
+_VAR_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _resolve_value(key, values, seen=()):
+    if key in seen:
+        return ""
+    next_seen = (*seen, key)
+    return _VAR_REF.sub(
+        lambda m: _resolve_value(m.group(1), values, next_seen)
+        if m.group(1) in values
+        else "",
+        values[key],
+    ).strip()
+
+
+def _resolve_values(values):
+    return {key: _resolve_value(key, values) for key in values}
 
 
 def read_types(path, template):

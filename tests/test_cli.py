@@ -73,3 +73,28 @@ class CheckTests(unittest.TestCase):
 
     def test_wrong_config_table(self):
         self.check("PORT=80\nTOKEN=private123", 2, "Expected a [types] table", "[typos]")
+
+    def test_type_rule_for_key_missing_from_template(self):
+        self.check("PORT=80\nTOKEN=private123", 2,
+                   "Type rule for HOST is absent from the template",
+                   '[types]\nHOST="string"')
+
+    def test_config_key_that_is_not_a_dotenv_identifier_is_not_echoed(self):
+        self.check("PORT=80\nTOKEN=ok", 2,
+                   "A type rule references a key absent from the template",
+                   '[types]\n"private123 invalid key"="string"')
+
+    def test_type_rule_with_unsupported_kind(self):
+        self.check("PORT=80\nTOKEN=private123", 2,
+                   "PORT requires integer, boolean or string as its type",
+                   '[types]\nPORT="private123"')
+
+    def test_type_rule_with_non_string_kind(self):
+        self.check("PORT=80\nTOKEN=private123", 2,
+                   "PORT requires integer, boolean or string as its type",
+                   "[types]\nPORT=8080")
+
+    def test_valid_config_checks_integer_boolean_and_string_rules(self):
+        self.check("PORT=80\nFLAG=true\nTOKEN=private123", 0, "OK",
+                   '[types]\nPORT="integer"\nFLAG="boolean"\nTOKEN="string"',
+                   "PORT=\nFLAG=\nTOKEN=\n")

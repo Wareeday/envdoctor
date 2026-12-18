@@ -95,6 +95,27 @@ class CheckTests(unittest.TestCase):
     def test_invalid_config(self):
         self.check("", 2, "Invalid TOML", "private123=")
 
+    def test_invalid_config_names_path_and_line_without_values(self):
+        secret = "SUPER_SECRET_VALUE_999"
+        for flag, name in [(None, "envdoctor.toml"), ("--config", "custom types.toml")]:
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / ".env.example").write_text("PORT=\n")
+                (root / ".env").write_text("PORT=80\n")
+                (root / name).write_text(
+                    f'[types]\nPORT="integer"\nBAD="{secret}" trailing\n'
+                )
+                cmd = ["envdoctor", "check"]
+                if flag:
+                    cmd.extend([flag, name])
+                result = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Invalid TOML", result.stderr)
+                self.assertIn(name, result.stderr)
+                self.assertIn("line 3", result.stderr)
+                self.assertNotIn(secret, result.stderr)
+
     def test_empty_config_keeps_required_key_checks(self):
         for config in ("", "# no rules yet\n"):
             with self.subTest(config=config):

@@ -34,8 +34,8 @@ def read_types(path, template):
             return {}
     try:
         config = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError:
-        raise ValueError("Invalid TOML") from None
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(f"Invalid TOML in {path}: {error}") from None
     if not config:
         return {}
     rules = config.get("types")

@@ -23,7 +23,7 @@ def read_env(path):
                 raise ValueError(
                     f"Duplicate key {key} in {path} on line {item.original.line}"
                 )
-            values[key] = (item.value or "").strip()
+            values[key] = item.value or ""
     return values
 
 

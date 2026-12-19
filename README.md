@@ -32,7 +32,7 @@ DEBUG = "boolean"
 
 Every rule must reference a template key. Strings are the default.
 Integers allow a sign and decimal digits. Booleans accept true, false,
-1 and 0 regardless of case. Surrounding whitespace is trimmed.
+1 and 0 regardless of case. Unquoted surrounding whitespace is trimmed; spaces inside quotes are kept.
 Extra keys are ignored during comparison. Both files must have unique
 ASCII identifiers (letters, digits and underscores, with no leading digit).
 Quotes, comments and export follow python-dotenv syntax. Values are literal,

@@ -38,6 +38,11 @@ class CheckTests(unittest.TestCase):
                             0, "OK")
         self.assertEqual(output.splitlines(), [f"{key:<20} OK" for key in ("PORT", "TOKEN")])
 
+    def test_quoted_spaces_are_kept_but_unquoted_ones_are_trimmed(self):
+        self.check('PORT=  80  \nTOKEN="   "', 0, "OK", '[types]\nPORT="integer"')
+        self.check('PORT=80\nTOKEN="  hi  "', 0, "OK")
+        self.check('PORT=80\nTOKEN=   ', 1, "empty")
+
     def test_missing(self):
         self.check("PORT=80", 1, "missing")
 

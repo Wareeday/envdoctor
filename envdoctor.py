@@ -44,8 +44,10 @@ def read_types(path, template):
     for key, kind in rules.items():
         if key not in template:
             raise ValueError("A type rule references a key absent from the template")
-        if kind not in ("integer", "boolean", "string"):
-            raise ValueError(f"{key} requires integer, boolean or string as its type")
+        if kind not in ("integer", "boolean", "port", "string"):
+            raise ValueError(
+                f"{key} requires integer, boolean, port or string as its type"
+            )
     return rules
 
 
@@ -56,6 +58,10 @@ def status(value, kind):
         return "empty"
     if kind == "integer" and not re.fullmatch(r"[+-]?[0-9]+", value):
         return "expected an integer"
+    if kind == "port" and not (
+        re.fullmatch(r"[0-9]+", value) and 1 <= int(value) <= 65535
+    ):
+        return "expected a port from 1 to 65535"
     if kind == "boolean" and value.lower() not in ("true", "false", "1", "0"):
         return "expected a boolean"
     return "OK"

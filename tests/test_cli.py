@@ -47,6 +47,17 @@ class CheckTests(unittest.TestCase):
     def test_integer(self):
         self.check("PORT=private123", 1, "expected an integer")
 
+    def test_port_accepts_1_to_65535(self):
+        for port in ("1", "8080", "65535", " 80 "):
+            with self.subTest(port=port):
+                self.check(f"PORT={port}\nTOKEN=x", 0, "OK", '[types]\nPORT="port"')
+
+    def test_port_rejects_values_outside_1_to_65535(self):
+        for port in ("-5", "0", "65536", "99999", "http", "80.5", "+80"):
+            with self.subTest(port=port):
+                self.check(f"PORT={port}\nTOKEN=x", 1, "expected a port from 1 to 65535",
+                           '[types]\nPORT="port"')
+
     def test_boolean(self):
         self.check("TOKEN=private123", 1, "expected a boolean", '[types]\nTOKEN="boolean"')
 

@@ -42,3 +42,33 @@ with no variable expansion or fallback to the process environment.
 
 Exit codes for CI are 0 for success, 1 for failed checks and 2 for input
 or configuration errors. Run the command before starting your app.
+
+## Use in CI
+
+Run the check before deploy so a missing key fails the build. CI never needs
+real secrets: write dummy values for the keys in .env.example, then check.
+
+```yaml
+name: envdoctor
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - run: printf 'PORT=8000\nDEBUG=false\n' > .env
+      - run: envdoctor check
+```
+
+Use one dummy line per key in your own .env.example. The last step passes or
+fails from the exit code of `envdoctor check`:
+
+| Exit code | Meaning                                       | CI step |
+|-----------|-----------------------------------------------|---------|
+| 0         | Every required key is set and valid           | passes  |
+| 1         | A key is missing, empty or has the wrong type | fails   |
+| 2         | An input or config file is unreadable or invalid | fails |

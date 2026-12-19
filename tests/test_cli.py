@@ -92,6 +92,28 @@ class CheckTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertEqual(result.stderr, f"{source}: Invalid entry in {name} on line 2\n")
 
+    def test_invalid_utf8_names_the_selected_file_without_values(self):
+        cases = (
+            (["--env", "local settings.env"], "local settings.env", "environment file"),
+            (["--example", "sample settings.env"], "sample settings.env", "template"),
+            (["--config", "local rules.toml"], "local rules.toml", "configuration"),
+            ([], "envdoctor.toml", "configuration"),
+        )
+        for options, name, source in cases:
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / ".env.example").write_text("PORT=\n")
+                (root / ".env").write_text("PORT=80\n")
+                (root / name).write_bytes(b"PORT=private123\xff\n")
+                result = subprocess.run(
+                    ["envdoctor", "check", *options], cwd=root,
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(result.stderr, f"{source}: expected UTF-8 in {name}\n")
+                self.assertNotIn("private123", result.stderr)
+
     def test_invalid_config(self):
         self.check("", 2, "Invalid TOML", "private123=")
 

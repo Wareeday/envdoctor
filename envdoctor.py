@@ -61,8 +61,30 @@ def status(value, kind):
     return "OK"
 
 
+class _ShowVersion(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        from importlib import metadata
+
+        try:
+            release = metadata.version("getenvdoctor")
+        except metadata.PackageNotFoundError:
+            # Running directly from a source checkout without an installation.
+            try:
+                with Path(__file__).with_name("pyproject.toml").open("rb") as stream:
+                    project = tomllib.load(stream)["project"]
+                release = project["version"] if project["name"] == "getenvdoctor" else None
+            except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError):
+                release = None
+            if not isinstance(release, str) or not release:
+                parser.error("version unavailable without package metadata")
+        print(f"envdoctor {release}")
+        parser.exit()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action=_ShowVersion, nargs=0,
+                        help="show the EnvDoctor version and exit")
     commands = parser.add_subparsers(required=True)
     check = commands.add_parser("check", help="validate required keys and types")
     check.add_argument("--example", type=Path, default=Path(".env.example"))

@@ -21,6 +21,8 @@ to abc in .env and run the check again.
 
 ## Use in your project
 
+Run `envdoctor --version` to see the installed version when reporting a bug.
+
 Commit a .env.example with one entry such as PORT=8000 per required key.
 Keep .env private. Optionally add envdoctor.toml in the working directory.
 

@@ -1,7 +1,18 @@
 import subprocess
 import tempfile
 import unittest
+from importlib.metadata import version
 from pathlib import Path
+
+
+class VersionTests(unittest.TestCase):
+    def test_version_without_project_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run(["envdoctor", "--version"], cwd=folder,
+                                    capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"envdoctor {version('getenvdoctor')}\n")
+        self.assertEqual(result.stderr, "")
 
 
 class CheckTests(unittest.TestCase):

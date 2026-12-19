@@ -26,13 +26,14 @@ Keep .env private. Optionally add envdoctor.toml in the working directory.
 
 ```toml
 [types]
-PORT = "integer"
+PORT = "port"
 DEBUG = "boolean"
 ```
 
 Every rule must reference a template key. Strings are the default.
 Integers allow a sign and decimal digits. Booleans accept true, false,
-1 and 0 regardless of case. Surrounding whitespace is trimmed.
+1 and 0 regardless of case. Ports (`PORT = "port"`) are plain digits from 1 to
+65535. Surrounding whitespace is trimmed.
 Extra keys are ignored during comparison. Both files must have unique
 ASCII identifiers (letters, digits and underscores, with no leading digit).
 Quotes, comments and export follow python-dotenv syntax. Values are literal,

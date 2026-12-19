@@ -102,6 +102,25 @@ class CheckTests(unittest.TestCase):
                 self.check("PORT=text", 1, "missing", config)
                 self.check("PORT=text\nTOKEN=", 1, "empty", config)
 
+    def test_unreadable_file_names_the_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text("PORT=\n")
+            (root / ".env").write_text("PORT=80\n")
+            cases = [
+                (["--example", "nope-example.env"], "template", "nope-example.env"),
+                (["--config", "nope.toml"], "configuration", "nope.toml"),
+                (["--env", "nope.env"], "environment file", "nope.env"),
+            ]
+            for args, source, name in cases:
+                with self.subTest(args=args):
+                    result = subprocess.run(["envdoctor", "check", *args], cwd=root,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertTrue(result.stderr.startswith(f"{source}: "), result.stderr)
+                    self.assertIn(name, result.stderr)
+
     def test_wrong_config_table(self):
         self.check("PORT=80\nTOKEN=private123", 2, "Expected a [types] table", "[typos]")
 

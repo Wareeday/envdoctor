@@ -79,7 +79,10 @@ def main():
         source = "environment file"
         values = read_env(args.env)
     except OSError as error:
-        print(f"{source}: {error.strerror}", file=sys.stderr)
+        detail = error.strerror
+        if error.filename is not None:
+            detail = f"{detail}: {error.filename}"
+        print(f"{source}: {detail}", file=sys.stderr)
         return 2
     except UnicodeError:
         print(f"{source}: expected UTF-8", file=sys.stderr)

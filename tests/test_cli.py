@@ -158,6 +158,13 @@ class CheckTests(unittest.TestCase):
                     self.assertTrue(result.stderr.startswith(f"{source}: "), result.stderr)
                     self.assertIn(name, result.stderr)
 
+    def test_type_rule_for_absent_key_names_the_key(self):
+        # A case typo such as port against PORT must be easy to spot.
+        for rule in ("NOPE", "port"):
+            with self.subTest(rule=rule):
+                self.check("PORT=80\nTOKEN=private123", 2,
+                           f"absent from the template: {rule}", f'[types]\n{rule}="integer"')
+
     def test_wrong_config_table(self):
         self.check("PORT=80\nTOKEN=private123", 2, "Expected a [types] table", "[typos]")
 

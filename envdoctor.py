@@ -43,7 +43,9 @@ def read_types(path, template):
         raise ValueError("Expected a [types] table")
     for key, kind in rules.items():
         if key not in template:
-            raise ValueError("A type rule references a key absent from the template")
+            raise ValueError(
+                f"type rule for {key!r} references a key absent from the template"
+            )
         if kind not in ("integer", "boolean", "string", "port"):
             raise ValueError(f"{key} requires integer, boolean, port or string as its type")
     return rules

@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -30,6 +31,40 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(result.returncode, code, output)
             self.assertIn(message, output)
             return result.stdout
+
+    def test_json_reports_only_required_keys_and_statuses(self):
+        dummy = "never_print_this_test_value"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text("PORT=\nTOKEN=\n")
+            (root / "envdoctor.toml").write_text('[types]\nPORT="integer"\n')
+            for data, code, expected in [
+                (f"PORT=8080\nTOKEN={dummy}\nEXTRA={dummy}\n", 0,
+                 {"PORT": "OK", "TOKEN": "OK"}),
+                (f"PORT={dummy}\n", 1,
+                 {"PORT": "expected an integer", "TOKEN": "missing"}),
+                ("PORT=8080\nTOKEN=\n", 1, {"PORT": "OK", "TOKEN": "empty"}),
+            ]:
+                with self.subTest(expected=expected):
+                    (root / ".env").write_text(data)
+                    result = subprocess.run(["envdoctor", "check", "--json"], cwd=root,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, code, result.stderr)
+                    self.assertEqual(result.stderr, "")
+                    self.assertNotIn(dummy, result.stdout)
+                    self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+                    self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_json_keeps_input_errors_on_stderr(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text("PORT=\n")
+            result = subprocess.run(["envdoctor", "check", "--json"], cwd=root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("environment file:", result.stderr)
+            self.assertIn(".env", result.stderr)
 
     def test_valid(self):
         self.check("export PORT=80\nTOKEN='private123 # ok'", 0, "OK")

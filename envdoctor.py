@@ -1,6 +1,7 @@
 """Validate local dotenv files without displaying values."""
 
 import argparse
+import json
 import re
 import sys
 import tomllib
@@ -92,6 +93,8 @@ def main():
     check.add_argument("--example", type=Path, default=Path(".env.example"))
     check.add_argument("--env", type=Path, default=Path(".env"))
     check.add_argument("--config", type=Path)
+    check.add_argument("--json", action="store_true",
+                       help="output template keys and statuses as JSON")
     args = parser.parse_args()
     source = "template"
     try:
@@ -115,14 +118,14 @@ def main():
         print(f"{source}: {error}", file=sys.stderr)
         return 2
 
-    key_width = max(20, max(map(len, template)))
-    failed = False
-    for key in template:
-        result = status(values.get(key), rules.get(key))
-        print(f"{key:<{key_width}} {result}")
-        if result != "OK":
-            failed = True
-    return int(failed)
+    results = {key: status(values.get(key), rules.get(key)) for key in template}
+    if args.json:
+        print(json.dumps(results))
+    else:
+        key_width = max(20, max(map(len, template)))
+        for key, result in results.items():
+            print(f"{key:<{key_width}} {result}")
+    return int(any(result != "OK" for result in results.values()))
 
 
 if __name__ == "__main__":

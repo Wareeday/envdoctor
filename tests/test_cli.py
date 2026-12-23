@@ -54,6 +54,12 @@ class CheckTests(unittest.TestCase):
         self.check('PORT=80\nTOKEN="  hi  "', 0, "OK")
         self.check('PORT=80\nTOKEN=   ', 1, "empty")
 
+    def test_quoted_multiline_value_with_trailing_comment(self):
+        output = self.check('TOKEN="private123\n# still part of the value" # comment\nPORT=80\n',
+                            0, "OK")
+        self.assertNotIn("still part", output)
+        self.assertEqual(output.splitlines(), [f"{key:<20} OK" for key in ("PORT", "TOKEN")])
+
     def test_missing(self):
         self.check("PORT=80", 1, "missing")
 

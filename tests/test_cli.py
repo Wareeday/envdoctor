@@ -104,6 +104,14 @@ class CheckTests(unittest.TestCase):
     def test_invalid_file(self):
         self.check("TOKEN='private123", 2, "Invalid entry")
 
+    def test_type_rule_names_absent_key(self):
+        self.check("PORT=80\nTOKEN=x", 2, "absent from the template",
+                   config='[types]\nMISSING="integer"')
+
+    def test_type_rule_names_case_mismatch_key(self):
+        self.check("PORT=80\nTOKEN=x", 2, "'port'",
+                   config='[types]\nport="port"')
+
     def test_invalid_entry_names_selected_file_and_line(self):
         for flag, source in [("--env", "environment file"), ("--example", "template")]:
             with self.subTest(flag=flag), tempfile.TemporaryDirectory() as folder:

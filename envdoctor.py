@@ -9,6 +9,9 @@ from pathlib import Path
 from dotenv.parser import parse_stream
 
 
+DEFAULT_CONFIG = Path("envdoctor.toml")
+
+
 def read_env(path, required_keys=None):
     values = {}
     with path.open(encoding="utf-8-sig") as stream:
@@ -29,7 +32,7 @@ def read_env(path, required_keys=None):
 
 def read_types(path, template):
     if path is None:
-        path = Path("envdoctor.toml")
+        path = DEFAULT_CONFIG
         if not path.exists():
             return {}
     try:
@@ -94,13 +97,16 @@ def main():
     check.add_argument("--config", type=Path)
     args = parser.parse_args()
     source = "template"
+    source_path = args.example
     try:
         template = read_env(args.example)
         if not template:
             raise ValueError("No required keys found")
         source = "configuration"
+        source_path = args.config if args.config is not None else DEFAULT_CONFIG
         rules = read_types(args.config, template)
         source = "environment file"
+        source_path = args.env
         values = read_env(args.env, required_keys=template)
     except OSError as error:
         detail = error.strerror
@@ -109,7 +115,7 @@ def main():
         print(f"{source}: {detail}", file=sys.stderr)
         return 2
     except UnicodeError:
-        print(f"{source}: expected UTF-8", file=sys.stderr)
+        print(f"{source}: expected UTF-8 in {source_path}", file=sys.stderr)
         return 2
     except ValueError as error:
         print(f"{source}: {error}", file=sys.stderr)

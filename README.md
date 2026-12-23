@@ -67,6 +67,11 @@ jobs:
       - run: envdoctor check
 ```
 
+Use `envdoctor check --json` when a CI script needs to read the report. Stdout
+contains one JSON object mapping each template key to its status, for example
+`{"PORT": "OK", "TOKEN": "missing"}`. Values are never included. Exit codes stay
+the same, and input or configuration errors still go to stderr.
+
 Use one dummy line per key in your own .env.example. The last step passes or
 fails from the exit code of `envdoctor check`:
 

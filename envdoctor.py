@@ -37,7 +37,7 @@ def read_types(path, template):
         if not path.exists():
             return {}
     try:
-        config = tomllib.loads(path.read_text(encoding="utf-8"))
+        config = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except tomllib.TOMLDecodeError as error:
         raise ValueError(f"Invalid TOML in {path}: {error}") from None
     if not config:

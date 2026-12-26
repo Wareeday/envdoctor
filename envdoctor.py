@@ -42,8 +42,11 @@ def read_types(path, template):
         raise ValueError(f"Invalid TOML in {path}: {error}") from None
     if not config:
         return {}
+    for key in config:
+        if key != "types":
+            raise ValueError(f"Expected a [types] table only, got unexpected key {key!r}")
     rules = config.get("types")
-    if set(config) != {"types"} or not isinstance(rules, dict):
+    if not isinstance(rules, dict):
         raise ValueError("Expected a [types] table")
     for key, kind in rules.items():
         if key not in template:

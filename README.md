@@ -82,6 +82,10 @@ contains one JSON object mapping each template key to its status, for example
 `{"PORT": "OK", "TOKEN": "missing"}`. Values are never included. Exit codes stay
 the same, and input or configuration errors still go to stderr.
 
+Use `envdoctor check --quiet` to show only keys that fail a check. If every
+key passes, it prints nothing and exits 0. Combine it with `--json` to get
+an object containing just the failures, or `{}` when every key passes.
+
 Use one dummy line per key in your own .env.example. The last step passes or
 fails from the exit code of `envdoctor check`:
 

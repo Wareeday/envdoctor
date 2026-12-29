@@ -113,6 +113,8 @@ def main():
     check.add_argument("--config", type=Path)
     check.add_argument("--json", action="store_true",
                        help="output template keys and statuses as JSON")
+    check.add_argument("--quiet", action="store_true",
+                       help="show only keys that fail a check")
     args = parser.parse_args()
     source = "template"
     template_path = None if args.example == "-" else Path(args.example)
@@ -141,11 +143,13 @@ def main():
         return 2
 
     results = {key: status(values.get(key), rules.get(key)) for key in template}
+    if args.quiet:
+        results = {key: result for key, result in results.items() if result != "OK"}
     try:
         if args.json:
             print(json.dumps(results))
-        else:
-            key_width = max(20, max(map(len, template)))
+        elif results:
+            key_width = max(20, max(map(len, results)))
             for key, result in results.items():
                 print(f"{key:<{key_width}} {result}")
         sys.stdout.flush()

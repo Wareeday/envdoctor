@@ -128,6 +128,32 @@ class CheckTests(unittest.TestCase):
                     self.assertEqual(len(result.stdout.strip().splitlines()), 1)
                     self.assertEqual(json.loads(result.stdout), expected)
 
+    def test_quiet_reports_only_failures(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text("REGION=\nPORT=\nLABEL=\nSIZE=\n")
+            (root / "envdoctor.toml").write_text('[types]\nPORT="integer"\n')
+            for data, code, expected in [
+                ("REGION=north\nPORT=80\nLABEL=small\nSIZE=2\n", 0, {}),
+                ("REGION=north\nPORT=invalid\nLABEL=\n", 1,
+                 {"PORT": "expected an integer", "LABEL": "empty", "SIZE": "missing"}),
+            ]:
+                (root / ".env").write_text(data)
+                for flags in [[], ["--json"]]:
+                    with self.subTest(code=code, flags=flags):
+                        result = subprocess.run(
+                            ["envdoctor", "check", "--quiet", *flags], cwd=root,
+                            capture_output=True, text=True,
+                        )
+                        self.assertEqual(result.returncode, code, result.stderr)
+                        self.assertEqual(result.stderr, "")
+                        if flags:
+                            self.assertEqual(json.loads(result.stdout), expected)
+                        else:
+                            self.assertEqual(result.stdout.splitlines(), [
+                                f"{key:<20} {reason}" for key, reason in expected.items()
+                            ])
+
     def test_json_keeps_input_errors_on_stderr(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

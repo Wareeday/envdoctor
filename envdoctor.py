@@ -12,6 +12,7 @@ from dotenv.parser import parse_stream
 
 
 DEFAULT_CONFIG = Path("envdoctor.toml")
+PLACEHOLDER_WARNING = "warning: placeholder"
 
 
 def read_env(path, required_keys=None):
@@ -78,6 +79,9 @@ def status(value, kind):
         return "expected a port from 1 to 65535"
     if kind == "boolean" and value.lower() not in ("true", "false", "1", "0"):
         return "expected a boolean"
+    lowered = value.lower()
+    if "changeme" in lowered or "your-key-here" in lowered:
+        return PLACEHOLDER_WARNING
     return "OK"
 
 
@@ -166,7 +170,7 @@ def main():
         # Python flushes stdout again at shutdown, even if the reader has left.
         with open(os.devnull, "w") as sink:
             os.dup2(sink.fileno(), sys.stdout.fileno())
-    return int(any(result != "OK" for result in results.values()))
+    return int(any(result not in ("OK", PLACEHOLDER_WARNING) for result in results.values()))
 
 
 if __name__ == "__main__":

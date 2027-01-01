@@ -61,6 +61,19 @@ If a reader such as `head` closes the pipe early, `envdoctor check` stops
 printing quietly and keeps its check result (0 or 1). This also applies
 to `--json`.
 
+For a quick visual scan, use `envdoctor check --table` to see explicit
+PASS/FAIL markers and a suggested fix next to each failing key:
+
+```text
+RESULT  KEY    ISSUE / HOW TO FIX
+PASS    DEBUG  OK
+FAIL    PORT   expected a port from 1 to 65535; use plain digits within that range
+```
+
+This report never displays values. The usual text output and JSON schema stay
+unchanged; choose either `--table` or `--json`, not both. The same exit codes
+and early pipe closure handling apply.
+
 ## Use in CI
 
 Run the check before deploy so a missing key fails the build. CI never needs

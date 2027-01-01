@@ -45,10 +45,16 @@ def read_types(path, template):
         path = DEFAULT_CONFIG
         if not path.exists():
             return {}
+    source = path.read_text(encoding="utf-8-sig")
     try:
-        config = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+        config = tomllib.loads(source)
     except tomllib.TOMLDecodeError as error:
-        raise ValueError(f"Invalid TOML in {path}: {error}") from None
+        detail = str(error)
+        # Older tomllib versions omit coordinates for end-of-document errors.
+        if detail.endswith("(at end of document)"):
+            line = source.count("\n") + 1
+            detail += f" (line {line})"
+        raise ValueError(f"Invalid TOML in {path}: {detail}") from None
     if not config:
         return {}
     for key in config:

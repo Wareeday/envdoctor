@@ -81,6 +81,25 @@ def status(value, kind):
     return "OK"
 
 
+def print_table(results):
+    fixes = {
+        "missing": "add the required key to the environment file",
+        "empty": "set a non-empty value",
+        "expected an integer": "use decimal digits with an optional sign",
+        "expected a port from 1 to 65535": "use plain digits within that range",
+        "expected a boolean": "use true, false, 1 or 0",
+        "key case mismatch": "match the template key's capitalization",
+    }
+    key_width = max(3, max(map(len, results)))
+    print(f"{'RESULT':<6}  {'KEY':<{key_width}}  ISSUE / HOW TO FIX")
+    for key, result in results.items():
+        if result == "OK":
+            print(f"{'PASS':<6}  {key:<{key_width}}  OK")
+        else:
+            fix = fixes.get(result, "review the required key and configured type")
+            print(f"{'FAIL':<6}  {key:<{key_width}}  {result}; {fix}")
+
+
 class _ShowVersion(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         from importlib import metadata
@@ -118,8 +137,11 @@ def main():
                        help="template path (default: .env.example), or - for stdin")
     check.add_argument("--env", type=Path, default=Path(".env"))
     check.add_argument("--config", type=Path)
-    check.add_argument("--json", action="store_true",
-                       help="output template keys and statuses as JSON")
+    output = check.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true",
+                        help="output template keys and statuses as JSON")
+    output.add_argument("--table", action="store_true",
+                        help="show pass/fail and how to fix each failing key")
     args = parser.parse_args()
     source = "template"
     template_path = None if args.example == "-" else Path(args.example)
@@ -157,6 +179,8 @@ def main():
     try:
         if args.json:
             print(json.dumps(results))
+        elif args.table:
+            print_table(results)
         else:
             key_width = max(20, max(map(len, template)))
             for key, result in results.items():

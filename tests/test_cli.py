@@ -128,6 +128,59 @@ class CheckTests(unittest.TestCase):
                     self.assertEqual(len(result.stdout.strip().splitlines()), 1)
                     self.assertEqual(json.loads(result.stdout), expected)
 
+    def test_table_shows_status_and_fix_without_values(self):
+        dummy = "never_print_this_test_value"
+        long_key = "LONG_REQUIRED_SETTING_NAME"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text(
+                f"PASSING=\n{long_key}=\nEMPTY=\nCOUNT=\nPORT=\nDEBUG=\nREGION=\n"
+            )
+            (root / ".env").write_text(
+                f"PASSING={dummy}\nEMPTY=\nCOUNT={dummy}\nPORT=0\nDEBUG={dummy}\nregion={dummy}\n"
+            )
+            (root / "envdoctor.toml").write_text(
+                '[types]\nCOUNT="integer"\nPORT="port"\nDEBUG="boolean"\n'
+            )
+            result = subprocess.run(["envdoctor", "check", "--table"], cwd=root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertNotIn(dummy, result.stdout)
+            rows = [line.split(maxsplit=2) for line in result.stdout.splitlines()]
+            self.assertEqual(rows, [
+                ["RESULT", "KEY", "ISSUE / HOW TO FIX"],
+                ["PASS", "PASSING", "OK"],
+                ["FAIL", long_key, "missing; add the required key to the environment file"],
+                ["FAIL", "EMPTY", "empty; set a non-empty value"],
+                ["FAIL", "COUNT", "expected an integer; use decimal digits with an optional sign"],
+                ["FAIL", "PORT", "expected a port from 1 to 65535; use plain digits within that range"],
+                ["FAIL", "DEBUG", "expected a boolean; use true, false, 1 or 0"],
+                ["FAIL", "REGION", "key case mismatch; match the template key's capitalization"],
+            ])
+            (root / ".env").write_text(
+                f"PASSING={dummy}\n{long_key}=ok\nEMPTY=ok\nCOUNT=3\nPORT=3000\nDEBUG=false\nREGION=ok\n"
+            )
+            result = subprocess.run(["envdoctor", "check", "--table"], cwd=root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertNotIn(dummy, result.stdout)
+            self.assertTrue(all(line.startswith("PASS ") for line in result.stdout.splitlines()[1:]))
+
+    def test_table_does_not_mix_json_or_report_input_errors_on_stdout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env.example").write_text("PORT=\n")
+            for flags in (["--table"], ["--table", "--json"]):
+                with self.subTest(flags=flags):
+                    result = subprocess.run(["envdoctor", "check", *flags], cwd=root,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("environment file:" if len(flags) == 1 else "not allowed",
+                                  result.stderr)
+
     def test_json_keeps_input_errors_on_stderr(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -146,7 +199,7 @@ class CheckTests(unittest.TestCase):
                 keys = "".join(f"KEY_{i}=ok\n" for i in range(count))
                 (root / ".env.example").write_text(keys)
                 (root / ".env").write_text(keys if code == 0 else "")
-                for flags in [[], ["--json"]]:
+                for flags in [[], ["--json"], ["--table"]]:
                     with self.subTest(count=count, flags=flags):
                         reader, writer = os.pipe()
                         os.close(reader)

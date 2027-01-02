@@ -74,8 +74,16 @@ def status(value, kind):
         return "empty"
     if kind == "integer" and not re.fullmatch(r"[+-]?[0-9]+", value):
         return "expected an integer"
-    if kind == "port" and not (re.fullmatch(r"[0-9]+", value) and 1 <= int(value) <= 65535):
-        return "expected a port from 1 to 65535"
+    if kind == "port":
+        # Ignore leading zeros for the range check, without converting
+        # arbitrary-length digit strings to integers.
+        digits = value.lstrip("0")
+        if not (
+            re.fullmatch(r"[0-9]+", value)
+            and 1 <= len(digits) <= 5
+            and (len(digits) < 5 or digits <= "65535")
+        ):
+            return "expected a port from 1 to 65535"
     if kind == "boolean" and value.lower() not in ("true", "false", "1", "0"):
         return "expected a boolean"
     return "OK"
